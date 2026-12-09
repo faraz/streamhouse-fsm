@@ -10,6 +10,29 @@ The demo shows three things.
 
 All data is synthetic. The demo names no real client, venue or custodian.
 
+> [!IMPORTANT]
+> **Start here.** This demo is the middle act of a seller deck. Read the deck first, then the story, then the architecture.
+>
+> - **The deck**
+>   - [Streamhouse for sellers](https://talks.fia5005.workers.dev/s/streamhouse-sellers?play=1&p=1): the talk that this demo supports
+> - **The demo**
+>   - [The deployed demo](https://streamhouse-capital-markets.fia5005.workers.dev/): the screen on the live stack
+>   - [How to present it](docs/presenter-guide.md): the eleven steps and what to say
+> - **The story**
+>   - [The story, and how the demo relates to the deck](docs/context.md)
+>   - [Glossary](GLOSSARY.md)
+> - **The architecture**
+>   - [How the architecture works](docs/architecture.md)
+>   - [Decision records](docs/adr/README.md)
+> - **Shared use**
+>   - [Multi-tenancy and open access](docs/multi-tenancy.md): what collides when two people present
+> - **Contribute**
+>   - [Contributing](CONTRIBUTING.md)
+>   - [Setup](docs/setup.md) and [operations](docs/operations.md)
+> - **Outside this repository**
+>   - [confluentinc/quickstart-streamhouse](https://github.com/confluentinc/quickstart-streamhouse): Confluent's reference labs
+>   - [The first repository](https://github.com/faraz/streamhouse-capital-markets): the history before this one
+
 ## How it works
 
 ```mermaid
@@ -63,7 +86,11 @@ To connect a Confluent Cloud environment, follow `docs/setup.md`.
 
 | Document | Read it when |
 |---|---|
+| `docs/context.md` | You want the story, the deck and all related links |
+| `docs/presenter-guide.md` | You present the demo |
 | `docs/architecture.md` | You want to know how the demo works |
+| `docs/multi-tenancy.md` | More than one person presents, or you open the demo to more people |
+| `CONTRIBUTING.md` | You change the demo |
 | `docs/setup.md` | You connect the demo to a Confluent Cloud environment |
 | `docs/operations.md` | You run, check, reset, rebuild or clear the stack |
 | `docs/flink-dialect-traps.md` | You write Flink SQL or use the `confluent` CLI |

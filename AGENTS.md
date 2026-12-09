@@ -44,6 +44,7 @@ A live Confluent Cloud demo for capital markets. Flink normalizes synthetic posi
 - After a rebuild, set `STATEMENT_STAMP` in `src/ui/console.tsx` to the stamp that the script prints.
 - After a change to the screen, look at the result in a browser. Tests do not find layout faults.
 - Do not edit the logic of the components in `src/reactbits/`.
+- If you change a tour step, change `docs/presenter-guide.md` to agree.
 - Apply `CODING_STANDARDS.md` when you review a change.
 
 ## Rules for screen text
