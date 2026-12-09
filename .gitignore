@@ -1,0 +1,34 @@
+# Credentials. Nothing in here is ever committed.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+terraform.tfvars
+*.auto.tfvars
+
+# Terraform state holds secrets in plaintext.
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+crash.log
+
+# Node
+node_modules/
+.next/
+dist/
+.vercel/
+
+# macOS
+.DS_Store
+
+# Local Worker secrets and build output
+.dev.vars
+.wrangler/
+
+# Screenshots from scripts/shoot.sh
+artifacts/
+
+# Moved aside by scripts/bootstrap.sh when the account changes
+.dev.vars.*
