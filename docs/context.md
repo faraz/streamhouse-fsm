@@ -11,7 +11,6 @@ This document says where each related item is and how the items relate.
 - **The demo**
   - [The deployed demo](https://streamhouse-capital-markets.fia5005.workers.dev/): the screen, on the live stack.
   - [This repository](https://github.com/faraz/streamhouse-fsm): the code and the documents.
-  - [The first repository](https://github.com/faraz/streamhouse-capital-markets): the full history before this one.
 - **Confluent sources**
   - [confluentinc/quickstart-streamhouse](https://github.com/confluentinc/quickstart-streamhouse): Confluent's reference labs. They have no financial services example.
   - The Confluent Cloud console: each name on the live screen opens its own console page. You need a login for the environment.

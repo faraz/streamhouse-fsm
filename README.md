@@ -31,7 +31,6 @@ All data is synthetic. The demo names no real client, venue or custodian.
 >   - [Setup](docs/setup.md) and [operations](docs/operations.md)
 > - **Outside this repository**
 >   - [confluentinc/quickstart-streamhouse](https://github.com/confluentinc/quickstart-streamhouse): Confluent's reference labs
->   - [The first repository](https://github.com/faraz/streamhouse-capital-markets): the history before this one
 
 ## How it works
 
