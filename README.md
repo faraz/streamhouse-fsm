@@ -71,7 +71,3 @@ To connect a Confluent Cloud environment, follow `docs/setup.md`.
 | `GLOSSARY.md` | A term is new to you |
 | `CODING_STANDARDS.md` | You review a change |
 | `AGENTS.md` | You are a coding agent, or you configure one |
-
-## Writing style
-
-The documents in this repository follow the rules of ASD-STE100 Simplified Technical English. The rules and a linter are at <https://github.com/danyuchn/asd-ste100-skill>. `AGENTS.md` gives the short form of the rules.
