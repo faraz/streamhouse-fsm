@@ -6,7 +6,7 @@ This project found these traps on Confluent Cloud in AWS `us-east-1` with `confl
 
 Severity: high.
 
-If you pass the SQL after a space, the CLI reads a leading `--` comment as a flag. The CLI then prints its usage text and creates nothing. Each statement in `flink/` starts with a comment.
+If you pass the SQL after a space, the CLI reads a leading `--` comment as a flag. The CLI then prints its usage text and creates nothing. Each statement in `sql/` starts with a comment.
 
 ```sh
 confluent flink statement create NAME --sql "$(cat f.sql)"    # prints usage, creates nothing

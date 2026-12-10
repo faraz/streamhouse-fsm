@@ -5,6 +5,7 @@ import type {
 import { buildBook, DECK_CLIENTS, FOLLOWED, STALE_REPORTED } from './book';
 import { LIVE_BOOK_OF_RECORD, SOURCES } from './sources';
 import { FILL_LOTS, FILL_PX, FILL_SYMBOL } from './fill';
+import { DESK_BOUND_LOTS, ESCALATE_PCT, FAT_FINGER, OPENING_PX, grouped } from '../story';
 
 /** The timestamp string the Worker stamps on a produced event: Flink's format, UTC. */
 const flinkTs = (d = new Date()) => d.toISOString().replace('T', ' ').replace('Z', '').slice(0, 23);
@@ -27,8 +28,7 @@ const NOTIONAL_PER_LOT = FILL_PX;
 export const DEFAULT_FILL_LOTS = FILL_LOTS;
 
 /** Where the streaming agent escalates, and where "near a limit" begins. */
-const ESCALATE_PCT = 85;
-const THRESHOLDS = [85, 90, 100];
+const THRESHOLDS = [ESCALATE_PCT, 90, 100];
 
 type Event =
   | { kind: 'fill'; atMs: number; clientId: string; lots: number }
@@ -73,7 +73,7 @@ export class Simulator implements ExposureSource {
 
   constructor(opts: SimulatorOptions) {
     this.clock = opts.clock;
-    this.base = buildBook(opts.clientCount ?? 4000, opts.seed ?? 4417);
+    this.base = buildBook(opts.clientCount ?? 4000, opts.seed);
     this.byId = new Map(this.base.map((c) => [c.clientId, c]));
   }
 
@@ -92,7 +92,7 @@ export class Simulator implements ExposureSource {
 
   async produceFatFinger(clientId: string): Promise<RawEvent | null> {
     this.events.push({ kind: 'fatfinger', atMs: this.clock(), clientId });
-    return { acct: clientId, sym: 'ESZ6', qty: 2_400_000, px: 5412.25, ts: flinkTs(), kind: 'fat_finger' };
+    return { acct: clientId, sym: FAT_FINGER.symbol, qty: FAT_FINGER.lots, px: FAT_FINGER.price, ts: flinkTs(), kind: 'fat_finger' };
   }
 
   async reset(): Promise<void> {
@@ -195,7 +195,7 @@ export class Simulator implements ExposureSource {
           out.push({
             at: OPENING_MS + e.atMs,
             title: 'Flink validation',
-            what: 'A 2,400,000 lot on ESZ6 was rejected to positions.dlq. The exposure figure never moved.',
+            what: `A ${grouped(FAT_FINGER.lots)} lot on ${FAT_FINGER.symbol} was rejected to positions.dlq. The exposure figure never moved.`,
             tone: 'warn',
             author: 'simulator',
           });
@@ -263,8 +263,8 @@ export class Simulator implements ExposureSource {
     );
     const rejected: RejectedRecord | null = fatFinger
       ? {
-          raw: JSON.stringify({ client_id: clientId, symbol: 'ESZ6', quantity: 2_400_000, price: 5412.25, source: 'fat_finger' }),
-          reason: 'Quantity exceeds the desk bound of 50,000 lots',
+          raw: JSON.stringify({ client_id: clientId, symbol: FAT_FINGER.symbol, quantity: FAT_FINGER.lots, price: FAT_FINGER.price, source: 'fat_finger' }),
+          reason: `Quantity exceeds the desk bound of ${grouped(DESK_BOUND_LOTS)} lots`,
           topic: 'positions_dlq',
         }
       : null;
@@ -292,7 +292,7 @@ export class Simulator implements ExposureSource {
       clientId,
       symbol: 'ESZ6',
       quantity: pending ? pending.lots : 240,
-      price: pending ? 5414.0 : 5412.25,
+      price: pending ? FILL_PX : OPENING_PX,
       eventTime: OPENING_MS + (pending ? pending.atMs : t - 3000),
       source: normalized.source,
     }];

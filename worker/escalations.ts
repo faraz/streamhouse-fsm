@@ -1,7 +1,7 @@
 /**
  * The escalation panel: the risk agent's notes first, the threshold check where it is silent.
  *
- * The agent (flink/36) writes a note for each crossing about 30 to 90 s after the fill: one
+ * The agent (sql/labs/36) writes a note for each crossing about 30 to 90 s after the fill: one
  * commit for the figure, its own seconds, and one for the note, since the Lightning Table
  * serves only what is committed. The threshold check sees the figure a commit sooner, so if it
  * spoke at once the panel would show the check and then swap it for the agent. It waits out

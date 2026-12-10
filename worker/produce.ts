@@ -1,4 +1,5 @@
 import { FILL_PX, FILL_SYMBOL } from '../src/data/fill';
+import { FAT_FINGER } from '../src/story';
 
 export { FILL_PX };
 
@@ -88,5 +89,5 @@ export function fillEvent(clientId: string, lots: number): DemoEvent {
 
 /** Well formed, and perfectly wrong: one zero too many. */
 export function fatFingerEvent(clientId: string): DemoEvent {
-  return { acct: clientId, sym: 'ESZ6', qty: 2_400_000, px: 5412.25, ts: flinkTimestamp(), kind: 'fat_finger' };
+  return { acct: clientId, sym: FAT_FINGER.symbol, qty: FAT_FINGER.lots, px: FAT_FINGER.price, ts: flinkTimestamp(), kind: 'fat_finger' };
 }

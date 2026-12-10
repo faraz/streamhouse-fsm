@@ -1,0 +1,24 @@
+{
+  "name": "brokerage",
+  "followedClient": "4417",
+  "falseBlockClient": "7405",
+  "clients": [
+    { "id": "2286", "limitUsd": 120000000, "exposureUsd": 112800000 },
+    { "id": "8803", "limitUsd": 300000000, "exposureUsd": 271500000 },
+    { "id": "6154", "limitUsd": 250000000, "exposureUsd": 216000000 },
+    { "id": "4417", "limitUsd": 450000000, "exposureUsd": 364300640 },
+    { "id": "7405", "limitUsd": 80000000, "exposureUsd": 61600000 },
+    { "id": "9021", "limitUsd": 500000000, "exposureUsd": 371000000 },
+    { "id": "3318", "limitUsd": 200000000, "exposureUsd": 141200000 },
+    { "id": "5560", "limitUsd": 150000000, "exposureUsd": 101300000 }
+  ],
+  "staleReportedUsd": { "4417": 306200000, "7405": 78400000 },
+  "breachClosePct": 103,
+  "escalatePct": 85,
+  "deskBoundLots": 50000,
+  "openingPrice": 5412.25,
+  "fill": { "symbol": "ESZ6", "lots": 5000, "price": 5414.0 },
+  "fatFinger": { "symbol": "ESZ6", "lots": 2400000, "price": 5412.25 },
+  "verificationClient": { "id": "90000", "limitUsd": 100000000, "exposureUsd": 50000000 },
+  "generatedBook": { "firstId": 10000, "limits": 8000, "balances": 4000 }
+}

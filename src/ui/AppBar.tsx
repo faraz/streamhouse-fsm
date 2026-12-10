@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import type { DeskSnapshot, Mode } from '../data/types';
 import { wallClock } from './format';
+import { FAT_FINGER, FILL, FOLLOWED, grouped } from '../story';
 import { useNow } from './useNow';
 import { BrandLockup } from './BrandMark';
 import { LiveBadge } from './LiveBadge';
@@ -82,7 +83,7 @@ export function AppBar(p: Props) {
           className="btn"
           disabled={!live}
           onClick={p.onFatFinger}
-          title="A trade keyed in at the wrong size: 2,400,000 lots"
+          title={`A trade keyed in at the wrong size: ${grouped(FAT_FINGER.lots)} lots`}
         >
           Send a fat finger
         </button>
@@ -91,7 +92,7 @@ export function AppBar(p: Props) {
           className="btn btn-primary"
           disabled={!live || !!p.snapshot.pendingFill}
           onClick={p.onFill}
-          title="An order that has just executed: $27.07m for client 4417"
+          title={`An order that has just executed: $${((FILL.lots * FILL.price) / 1e6).toFixed(2)}m for client ${FOLLOWED}`}
         >
           Send a fill
         </button>

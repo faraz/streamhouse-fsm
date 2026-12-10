@@ -1,5 +1,6 @@
 /**
- * The presenter's fill, defined once for the live stack, the Worker and the simulator alike.
+ * The presenter's fill, for the live stack, the Worker and the simulator alike. The values
+ * are in story/brokerage.json. The reasons for them are below.
  *
  * Priced the way every record in this book is: notional is quantity times price, with no
  * contract multiplier, as the seeds are (4417 opens on 67,310 lots at 5,412.25). So say
@@ -10,7 +11,9 @@
  * book colours a row, and two mistaken extra fills still leave it under 100%. 1,200 lots, the
  * earlier size, reached only 82.8% live and escalated nothing.
  */
-export const FILL_LOTS = 5000;
-export const FILL_PX = 5414.0;
+import { FILL } from '../story';
+
+export const FILL_LOTS: number = FILL.lots;
+export const FILL_PX: number = FILL.price;
 /** December 2026: the front month in November. September's contract had expired. */
-export const FILL_SYMBOL = 'ESZ6';
+export const FILL_SYMBOL: string = FILL.symbol;

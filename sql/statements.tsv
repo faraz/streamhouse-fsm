@@ -1,0 +1,46 @@
+# Each Flink statement of the demo, in the order that scripts/regenerate.sh creates it.
+#
+# label   the short name. The Flink statement name is DEMO_STATEMENT_NAME with {label} replaced.
+# group   platform = setup creates it. prebuilt = setup creates it in a workshop.
+#         labs = a workshop attendee writes it.
+# runs    once = the statement completes. continuous = the statement runs until you stop it.
+#         table = the statement completes and the materialized table's query runs on.
+# file    the path of the SQL, relative to sql/.
+#
+# label        group     runs        file
+ddl-pos        platform  once        platform/01-create-positions.sql
+ddl-lim        platform  once        platform/02-create-client-limits.sql
+ddl-dlq        platform  once        platform/06-create-positions-dlq.sql
+n-mq           labs      continuous  labs/10-normalize-mq-intraday.sql
+n-ven          labs      continuous  labs/12-normalize-venue.sql
+n-dsk          prebuilt  continuous  prebuilt/13-normalize-desk-sheet.sql
+n-cus          prebuilt  continuous  prebuilt/14-normalize-custodial.sql
+n-clr          prebuilt  continuous  prebuilt/15-normalize-clearing.sql
+n-bor          prebuilt  continuous  prebuilt/16-normalize-book-of-record.sql
+n-evt          prebuilt  continuous  prebuilt/17-normalize-events.sql
+n-trd          prebuilt  continuous  prebuilt/19-normalize-trades.sql
+g-mq           prebuilt  continuous  prebuilt/11-guard-mq-intraday.sql
+g-evt          labs      continuous  labs/18-guard-events.sql
+seed-lim       platform  once        platform/04-seed-client-limits.sql
+seed-pos       platform  once        platform/05-seed-opening-positions.sql
+seed-vlim      platform  once        platform/07-seed-verification-client.sql
+seed-vpos      platform  once        platform/08-seed-verification-balance.sql
+bk-limits-1    platform  once        platform/generated/book-limits-1.sql
+bk-limits-2    platform  once        platform/generated/book-limits-2.sql
+bk-limits-3    platform  once        platform/generated/book-limits-3.sql
+bk-limits-4    platform  once        platform/generated/book-limits-4.sql
+bk-limits-5    platform  once        platform/generated/book-limits-5.sql
+bk-limits-6    platform  once        platform/generated/book-limits-6.sql
+bk-limits-7    platform  once        platform/generated/book-limits-7.sql
+bk-limits-8    platform  once        platform/generated/book-limits-8.sql
+bk-positions-1 platform  once        platform/generated/book-positions-1.sql
+bk-positions-2 platform  once        platform/generated/book-positions-2.sql
+bk-positions-3 platform  once        platform/generated/book-positions-3.sql
+bk-positions-4 platform  once        platform/generated/book-positions-4.sql
+mt-exp         labs      table       labs/20-materialize-client-exposure.sql
+risk-model     platform  once        platform/30-create-risk-model.sql
+risk-agent     labs      once        labs/32-create-risk-agent.sql
+mt-xing        labs      table       labs/33-materialize-exposure-crossings.sql
+ddl-esc        platform  once        platform/34-create-client-escalations.sql
+warm-esc       platform  once        platform/35-warm-client-escalations.sql
+esc            labs      continuous  labs/36-run-risk-agent.sql

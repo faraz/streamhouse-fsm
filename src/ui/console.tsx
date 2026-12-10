@@ -1,16 +1,15 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import GlareHover from '../reactbits/GlareHover';
-import type { ConsoleInfo } from '../data/types';
+import { DEFAULT_STATEMENT_NAME, type ConsoleInfo } from '../data/types';
 import { PALETTE } from './format';
 
 /**
- * Flink statements are named cm-<label>-<stamp> by scripts/regenerate.sh, where the stamp is
- * the time the stack was built. A rebuild changes it: read the new one from the script's last
- * line, or from Flink management in the console, and set it here. Everything else in a
- * console address is the object's own name.
+ * scripts/regenerate.sh gives each Flink statement a fixed name: a pattern with the label
+ * from sql/statements.tsv in it. The Worker sends the pattern with each snapshot, so a
+ * rebuild needs no change here. Everything else in a console address is the object's own name.
  */
-export const STATEMENT_STAMP = '232724';
-const statementName = (label: string) => `cm-${label}-${STATEMENT_STAMP}`;
+export const statementNamer = (pattern = DEFAULT_STATEMENT_NAME) => (label: string) =>
+  pattern.replace('{label}', label);
 
 /**
  * Where each thing on screen lives in the Confluent Cloud console. Every pattern here was
@@ -20,6 +19,7 @@ export function consoleLinks(i: ConsoleInfo) {
   const env = `https://confluent.cloud/environments/${i.environmentId}`;
   const cluster = `${env}/clusters/${i.clusterId}`;
   const where = `cloud=${i.cloud}&region=${i.region}`;
+  const statementName = statementNamer(i.statementName);
   return {
     connectors: `${cluster}/connectors`,
     topics: `${env}/topics?clusterId=${i.clusterId}&tab=cloud&topics_filter=showAll`,

@@ -1,0 +1,22 @@
+# Each object that the demo owns on the cluster. scripts/regenerate.sh creates the raw topics
+# and the Lightning Tables from this list. scripts/clear.sh deletes these objects and no others.
+#
+# kind                name
+raw-topic             raw_mq_intraday
+raw-topic             raw_venue
+raw-topic             raw_desk_sheet
+raw-topic             raw_custodial
+raw-topic             raw_clearing
+raw-topic             raw_book_of_record
+raw-topic             raw_events
+raw-topic             raw_trades
+table                 positions
+table                 client_limits
+table                 positions_dlq
+table                 client_escalations
+materialized-table    exposure_crossings
+materialized-table    client_exposure
+lightning-table       client_exposure
+lightning-table       positions
+lightning-table       positions_dlq
+lightning-table       client_escalations

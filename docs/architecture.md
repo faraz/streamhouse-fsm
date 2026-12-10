@@ -108,7 +108,7 @@ The Avro schemas for the raw topics are in `terraform/schemas/`. `scripts/regene
 
 ## Stage 2: normalization and the Flink guard
 
-Flink SQL statements are in `flink/`. The number in each file name gives the group, and `scripts/regenerate.sh` sets the order.
+Flink SQL statements are in `sql/`, in three directories: `platform/`, `prebuilt/` and `labs/`. `sql/README.md` describes the three groups. The number in each file name gives its place in the data path, and `sql/statements.tsv` sets the order. The numbers below are those file numbers.
 
 `positions` is an append-only table. Each row is one fact.
 
@@ -120,23 +120,23 @@ Flink SQL statements are in `flink/`. The number in each file name gives the gro
 | `source` | The feed that sent the record |
 | `ingest_lag_ms` | How stale that feed was on arrival, a constant for each source |
 
-Eight **normalizers** (`flink/10`, `12` to `17`, `19`) each read one raw topic and write to `positions`. Each normalizer accepts a record only if its quantity is 50,000 lots or less. `flink/15` is the exception: a clearing total has no quantity.
+Eight **normalizers** (`10`, `12` to `17`, `19`) each read one raw topic and write to `positions`. Each normalizer accepts a record only if its quantity is 50,000 lots or less. Statement `15` is the exception: a clearing total has no quantity.
 
-Two **Flink guards** (`flink/11`, `flink/18`) are the opposite branch for `raw_mq_intraday` and `raw_events`. A guard writes a record above 50,000 lots to `positions_dlq` with a reject reason. The other five bounded normalizers drop such a record and write no dead letter.
+Two **Flink guards** (`11`, `18`) are the opposite branch for `raw_mq_intraday` and `raw_events`. A guard writes a record above 50,000 lots to `positions_dlq` with a reject reason. The other five bounded normalizers drop such a record and write no dead letter.
 
 The environment has Stream Governance Essentials. Data quality rules need Stream Governance Advanced. The guard therefore does this work in Flink, and the screen labels it "Flink guard", not "quality rule".
 
-Seed statements (`flink/04` to `08` and `flink/generated/`) write the opening book.
+Seed statements (`04` to `08` and `sql/platform/generated/`) write the opening book.
 
 - The eight **story clients** have four-digit ids. Client 4417 is the breach. Client 7405 is the false block.
 - 8,000 generated clients, 10000 to 17999, each have a limit. 4,000 of them have an opening balance.
 - Client 90000 is the **verification client**. No feed writes to it, so a test can assert its figure to the dollar.
 
-`scripts/generate-book-seed.mjs` writes the files in `flink/generated/`.
+`scripts/generate-book-seed.mjs` writes the files in `sql/platform/generated/`. The story clients, the verification client and the numbers of the story are in `story/brokerage.json`.
 
 ## Stage 3: the exposure figure
 
-`client_exposure` (`flink/20`) is a materialized table. It holds one row for each client. The table and the continuous query that maintains it are one object.
+`client_exposure` (`sql/labs/20`) is a materialized table. It holds one row for each client. The table and the continuous query that maintains it are one object.
 
 | Column | Meaning |
 |---|---|
@@ -154,18 +154,18 @@ Three properties of this table matter.
 - **The row carries its own last change.** The crossing filter and both agents read the change from the row. They do not read `positions`, which a different statement commits at a different time.
 - **Presenter events take one hop.** The query reads `positions` and also reads `raw_events` directly. It excludes the presenter's event kinds from the `positions` branch, so it counts each event one time.
 
-If you add a new kind of presenter event, add it to the exclusion list in `flink/20`. If you do not, the query counts the event two times. The convergence test in `scripts/verify.sh` finds that error.
+If you add a new kind of presenter event, add it to the exclusion list in `sql/labs/20`. If you do not, the query counts the event two times. The convergence test in `scripts/verify.sh` finds that error.
 
 ## Stage 4: the risk agent
 
 The risk agent writes a note when a client crosses 85% of its limit. It runs only on a crossing (ADR 0006).
 
-1. `exposure_crossings` (`flink/33`) is a materialized table. It filters the changelog of `client_exposure`: below 85% before the change, 85% or above after it.
-2. `risk_model` (`flink/30`) is a Claude model that Confluent hosts. It needs no API key.
-3. `risk_agent` (`flink/32`) is a Flink Streaming Agent with a prompt and no tool. It writes from the crossing row only.
-4. `flink/36` gives each crossing to the agent with `AI_RUN_AGENT`. It writes the note to `client_escalations`.
+1. `exposure_crossings` (`sql/labs/33`) is a materialized table. It filters the changelog of `client_exposure`: below 85% before the change, 85% or above after it.
+2. `risk_model` (`sql/platform/30`) is a Claude model that Confluent hosts. It needs no API key.
+3. `risk_agent` (`sql/labs/32`) is a Flink Streaming Agent with a prompt and no tool. It writes from the crossing row only.
+4. `sql/labs/36` gives each crossing to the agent with `AI_RUN_AGENT`. It writes the note to `client_escalations`.
 
-`exposure_crossings` starts from the current time, so a rebuild does not create crossings from old data. `flink/36` reads uncommitted records from the latest offset. This keeps the path short. `client_exposure` stays exactly-once.
+`exposure_crossings` starts from the current time, so a rebuild does not create crossings from old data. Statement `36` reads uncommitted records from the latest offset. This keeps the path short. `client_exposure` stays exactly-once.
 
 The Worker has a fallback, the **threshold check** (`worker/threshold.ts`). It escalates a client that is at 85% or above and changed in the last ten minutes. The fallback waits 150 seconds for the agent's note. It acts immediately if the Worker cannot read `client_escalations`. Each escalation on the screen names its author.
 
@@ -227,7 +227,7 @@ The screen (`src/`) is a React application that Vite builds.
 - **Before mode.** `src/data/before.ts` applies the script to the live snapshot.
 - **The simulator.** `src/data/simulator.ts` is a second `ExposureSource` that needs no network (ADR 0002). The contract tests in `src/data/__tests__/` run against the simulator and the live source. Add `?source=simulator` to the address to see the screen without an account.
 - **The tour.** `src/ui/Tour.tsx` holds eleven steps. Each step sets the mode, the client and the panels to point at.
-- **Console links.** `src/ui/console.tsx` builds the addresses of Confluent Cloud console pages. Flink statement names include a stamp from the rebuild. After a rebuild, set `STATEMENT_STAMP` to the stamp that `scripts/regenerate.sh` prints.
+- **Console links.** `src/ui/console.tsx` builds the addresses of Confluent Cloud console pages. Each Flink statement has a fixed name, `fsm-` and its label from `sql/statements.tsv`. The Worker sends the name pattern with each snapshot, so a rebuild needs no change to the screen.
 
 If a snapshot call fails, the screen keeps the last live snapshot and states its age. It does not change to the simulator.
 

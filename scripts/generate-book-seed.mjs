@@ -13,14 +13,16 @@
 // touches them and they keep the figures the talk states.
 //
 //   node scripts/generate-book-seed.mjs [limits] [balances]
-import { writeFileSync, mkdirSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 
-const LIMITS = Number(process.argv[2] ?? 8000);
-const BALANCES = Number(process.argv[3] ?? 4000);
-const FIRST_ID = 10000;
+const story = JSON.parse(readFileSync(new URL('../story/brokerage.json', import.meta.url), 'utf8'));
+
+const LIMITS = Number(process.argv[2] ?? story.generatedBook.limits);
+const BALANCES = Number(process.argv[3] ?? story.generatedBook.balances);
+const FIRST_ID = story.generatedBook.firstId;
 const CHUNK = 1000;
 const OPEN_TS = "TIMESTAMP '2026-11-09 08:00:00'";
-const PRICE = 5412.25;
+const PRICE = story.openingPrice;
 // Well below the deck's lowest client (5560 at 67.5%) and the escalation line at 85%.
 // The first build capped this at 66% with limits from $20m, and a single $2m trade moved
 // a $42m-limit client 4.6 points, straight past 5560. The buffer and the higher minimum
@@ -41,6 +43,7 @@ function mulberry32(seed) {
   };
 }
 
+// A fixed seed, so each run writes the same book. It is not a client id.
 const rnd = mulberry32(4417);
 const clients = Array.from({ length: LIMITS }, (_, i) => {
   const limitUsd = Math.round((LIMIT_MIN_M + rnd() * LIMIT_SPAN_M) * 1e6);
@@ -48,7 +51,7 @@ const clients = Array.from({ length: LIMITS }, (_, i) => {
   return { id: String(FIRST_ID + i), limitUsd, exposureUsd: (limitUsd * util) / 100 };
 });
 
-const out = new URL('../flink/generated/', import.meta.url);
+const out = new URL('../sql/platform/generated/', import.meta.url);
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 

@@ -25,8 +25,8 @@ The three narrative events write to the shared book. The tour sends all of them 
 Other limits also apply.
 
 - Reset reads the earlier fills from `positions`, and a Lightning Table returns at most 200 rows. After 200 fill and reset records, Reset refuses and the stack needs a rebuild.
-- A second stack cannot share the cluster. The scripts use fixed topic names, table names and one statement prefix. `scripts/clear.sh` also deletes all topics on the cluster.
-- A rebuild changes the stamp in the console links. The stamp is in the client bundle, so each stack needs its own deploy.
+- A second stack cannot share the cluster. The scripts use fixed topic names, table names and statement names.
+- A different demo can share the cluster if its names are different. `scripts/clear.sh` deletes only the objects in `sql/objects.tsv` and the statements in `sql/statements.tsv`.
 
 At present the presenters agree on a time. That is the only control.
 

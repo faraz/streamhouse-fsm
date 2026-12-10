@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react';
 import type { Mode } from '../data/types';
 import { FALSE_BLOCK, FOLLOWED } from '../data/book';
+import { DESK_BOUND_LOTS, ESCALATE_PCT, FAT_FINGER, grouped } from '../story';
 import { questionsFor, type Analyst } from './useAnalyst';
 import Counter from '../reactbits/Counter';
 import GooeyNav from '../reactbits/GooeyNav';
@@ -103,7 +104,7 @@ export const BEATS: Beat[] = [
     lit: ['pipeline', 'records', 'client'], anchor: 'pipeline',
     pillars: ['Govern'],
     title: 'A wrong record is turned away',
-    body: `A fat finger is a trade keyed in at the wrong size: 2,400,000 lots against a desk bound of 50,000. The Flink guard routes it to a dead letter topic at its next commit, and ${FOLLOWED}'s figure never moves.`,
+    body: `A fat finger is a trade keyed in at the wrong size: ${grouped(FAT_FINGER.lots)} lots against a desk bound of ${grouped(DESK_BOUND_LOTS)}. The Flink guard routes it to a dead letter topic at its next commit, and ${FOLLOWED}'s figure never moves.`,
     next: 'Ask the analyst',
     enter: (d) => d.fatFinger(),
   },
@@ -138,7 +139,7 @@ export const BEATS: Beat[] = [
     id: 'agent', label: 'Risk agent', mode: 'streamhouse', client: FOLLOWED,
     lit: ['client', 'alerts', 'analyst'], anchor: 'client',
     title: 'Nobody asked. The agent wrote this.',
-    body: `Flink saw ${FOLLOWED} cross 85% of its limit and woke the risk agent, which wrote the note for the risk officer. It never touches an order. The analyst, asked what changed, reads the same table.`,
+    body: `Flink saw ${FOLLOWED} cross ${ESCALATE_PCT}% of its limit and woke the risk agent, which wrote the note for the risk officer. It never touches an order. The analyst, asked what changed, reads the same table.`,
     next: 'Open the desk',
     enter: (d) => d.askWhenLanded(Q_CHANGED),
   },

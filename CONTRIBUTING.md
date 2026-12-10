@@ -32,9 +32,11 @@ A reviewer applies `CODING_STANDARDS.md`.
 
 | To do this | Change this |
 |---|---|
-| Add or change a source | A raw topic in `scripts/regenerate.sh`, its schema in `terraform/schemas/` and a normalizer in `flink/` |
-| Change the exposure figure | `flink/20-materialize-client-exposure.sql`, then the simulator and the contract tests |
-| Change the risk agent's prompt | `flink/32-create-risk-agent.sql` |
+| Add or change a source | A raw topic in `sql/objects.tsv`, its schema in `terraform/schemas/`, a normalizer in `sql/` and its row in `sql/statements.tsv` |
+| Change the exposure figure | `sql/labs/20-materialize-client-exposure.sql`, then the simulator and the contract tests |
+| Change the risk agent's prompt | `sql/labs/32-create-risk-agent.sql` |
+| Change a client, a limit, the fill or the escalation line | `story/brokerage.json`, then the SQL until `npm run check` passes |
+| Move a statement into or out of the workshop | The file's directory in `sql/` and its row in `sql/statements.tsv` |
 | Change the analyst's prompt or model | `worker/agent.ts` |
 | Add an API route | `worker/index.ts` |
 | Change what the screen reads | `ExposureSource` in `src/data/types.ts`, then `live.ts` and `simulator.ts` together |

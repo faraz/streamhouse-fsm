@@ -23,4 +23,4 @@ The feeds change about 80 figures each minute. A model call for each change is s
 - The agent statement reads uncommitted records, so the path stays short. `client_exposure` stays exactly-once.
 - The agent can write a duplicate row. The Worker shows one note for each client and crossing.
 - The Worker's threshold check is the fallback. It waits 150 seconds for a note, or acts immediately if it cannot read the agent's table. Each escalation names its author.
-- To change the agent, run `DROP AGENT risk_agent` first, then start `flink/36` again. `CREATE AGENT` does not replace an agent that exists.
+- To change the agent, run `DROP AGENT risk_agent` first, then start `sql/labs/36` again. `CREATE AGENT` does not replace an agent that exists.

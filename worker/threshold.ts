@@ -7,9 +7,10 @@
  * opened with them already escalated; a fill on 4417 moves its as_of, and that gets in.
  */
 import type { WireEscalation } from '../src/data/live';
+import { ESCALATE_PCT } from '../src/story';
 
-/** Where the risk agent escalates. Kept identical to the simulator's threshold. */
-export const ESCALATE_PCT = 85;
+/** Where the risk agent escalates. The simulator uses the same value from the story file. */
+export { ESCALATE_PCT };
 /** How recently a figure must have changed to count as a crossing rather than a standing state. */
 export const FRESH_MS = 10 * 60_000;
 

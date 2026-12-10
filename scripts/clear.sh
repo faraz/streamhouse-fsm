@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Stop the producers and clear the data, keeping everything scripts/bootstrap.sh adopted or made.
 #
+# It deletes only what the demo owns: the connectors in connectors/, the statements in
+# sql/statements.tsv and the objects in sql/objects.tsv. An environment can hold other demos,
+# and this script does not change them.
+#
 # Goes: generator, then statements, then Lightning Tables, then the materialized table,
 # then topics. That order matters. Deleting a topic while a Lightning Table sits over it
 # orphans the table, and deleting it while a statement writes to it fails the statement
@@ -19,73 +23,72 @@ cd "$(dirname "$0")/.."
 PATH="/opt/homebrew/bin:$PATH"
 set -a; . ./.env; set +a
 
-FLAGS_ENV=(--cloud aws --region us-east-1 --environment "$DEMO_ENVIRONMENT_ID")
-FLAGS_SQL=(--compute-pool "$DEMO_FLINK_POOL_ID" --database "$DEMO_CLUSTER_ID" --environment "$DEMO_ENVIRONMENT_ID")
-# Named on every topic command rather than left to whichever cluster the CLI last used: the
-# account is shared, and the sweep below deletes every topic on the cluster it is pointed at.
-FLAGS_KAFKA=(--cluster "$DEMO_CLUSTER_ID" --environment "$DEMO_ENVIRONMENT_ID")
+. scripts/lib.sh
 say() { printf '\n== %s\n' "$1"; }
 
 confluent environment use "$DEMO_ENVIRONMENT_ID" >/dev/null 2>&1
 confluent kafka cluster use "$DEMO_CLUSTER_ID" >/dev/null 2>&1
 
 say "generators"
-for id in $(confluent connect cluster list --environment "$DEMO_ENVIRONMENT_ID" \
-            --cluster "$DEMO_CLUSTER_ID" -o json 2>/dev/null | jq -r '.[].id'); do
+OURS=$(jq -r '.name' connectors/*.json)
+confluent connect cluster list --environment "$DEMO_ENVIRONMENT_ID" --cluster "$DEMO_CLUSTER_ID" -o json 2>/dev/null \
+  | jq -r '.[] | "\(.id)\t\(.name)"' | while IFS=$'\t' read -r id name; do
+  printf '%s\n' "$OURS" | grep -qx "$name" || continue
   confluent connect cluster delete "$id" --environment "$DEMO_ENVIRONMENT_ID" \
-    --cluster "$DEMO_CLUSTER_ID" --force >/dev/null 2>&1 && echo "  deleted $id" || echo "  could not delete $id"
+    --cluster "$DEMO_CLUSTER_ID" --force >/dev/null 2>&1 && echo "  deleted $name" || echo "  could not delete $name"
 done
 
 say "Flink statements"
 # Deleted rather than stopped, so nothing resumes on top of topics that are about to go. The
 # exposure figure's accumulated state is not here: it goes with the materialized table.
-for n in $(confluent flink statement list "${FLAGS_ENV[@]}" -o json 2>/dev/null \
-           | jq -r '.[]|select(.name|startswith("cm-"))|.name'); do
+EXISTING=$(confluent flink statement list "${FLAGS_ENV[@]}" -o json 2>/dev/null | jq -r '.[].name')
+for label in $(statement_labels); do
+  n=$(statement_name "$label")
+  printf '%s\n' "$EXISTING" | grep -qx "$n" || continue
   confluent flink statement stop "$n" "${FLAGS_ENV[@]}" >/dev/null 2>&1
   confluent flink statement delete "$n" "${FLAGS_ENV[@]}" --force >/dev/null 2>&1 && echo "  deleted $n"
 done
 
 say "Lightning Tables"
-for t in $(confluent rtce rtce-topic list --environment "$DEMO_ENVIRONMENT_ID" \
-           --cluster "$DEMO_CLUSTER_ID" -o json 2>/dev/null | jq -r '.[].topic_name'); do
+for t in $(objects lightning-table); do
   confluent rtce rtce-topic delete "$t" --environment "$DEMO_ENVIRONMENT_ID" \
     --cluster "$DEMO_CLUSTER_ID" --force >/dev/null 2>&1 && echo "  deleted $t"
 done
 
 say "materialized tables"
-# Only this cluster's: the list spans the environment. client_exposure goes last, after the
-# tables that read it.
-for t in $(confluent flink materialized-table list "${FLAGS_ENV[@]}" -o json 2>/dev/null \
-           | jq -r --arg db "$DEMO_CLUSTER_ID" '[.[]|select(.database==$db)|.name] | sort_by(. == "client_exposure") | .[]'); do
+# In the order of sql/objects.tsv: client_exposure goes last, after the table that reads it.
+for t in $(objects materialized-table); do
   confluent flink materialized-table delete "$t" "${FLAGS_ENV[@]}" --database "$DEMO_CLUSTER_ID" --force >/dev/null 2>&1 \
     && echo "  deleted $t" || echo "  could not delete $t"
 done
 
 say "topics"
-for t in $(confluent kafka topic list "${FLAGS_KAFKA[@]}" -o json 2>/dev/null \
-           | jq -r '.[]|select(.name|startswith("_")|not)|.name'); do
+for t in $(objects raw-topic) $(objects table); do
   confluent kafka topic delete "$t" "${FLAGS_KAFKA[@]}" --force >/dev/null 2>&1 && echo "  deleted $t" || echo "  could not delete $t"
 done
 
 say "the risk agent"
 # Catalog objects, not data, but regenerate.sh creates them, so they go too: the agent before
 # the model it uses. The tool and the MCP connection are dropped too, if a run made them.
-STAMP=$(date +%H%M%S)
+# The drop statements are deleted after they run, so their names are free for the next run.
 i=0
 for q in "DROP AGENT IF EXISTS risk_agent" "DROP TOOL IF EXISTS rtce_context" "DROP MODEL IF EXISTS risk_model"; do
   i=$((i + 1))
-  st=$(confluent flink statement create "cm-drop-$i-$STAMP" --sql="$q;" "${FLAGS_SQL[@]}" --wait -o json 2>/dev/null | jq -r '.status // empty')
+  n=$(statement_name "drop-$i")
+  confluent flink statement delete "$n" "${FLAGS_ENV[@]}" --force >/dev/null 2>&1
+  st=$(confluent flink statement create "$n" --sql="$q;" "${FLAGS_SQL[@]}" --wait -o json 2>/dev/null | jq -r '.status // empty')
   if [ "$st" = "COMPLETED" ]; then echo "  $q"; else echo "  could not: $q (${st:-no status})"; fi
+  confluent flink statement delete "$n" "${FLAGS_ENV[@]}" --force >/dev/null 2>&1
 done
 confluent flink connection delete rtce-mcp "${FLAGS_ENV[@]}" --force >/dev/null 2>&1 && echo "  deleted connection rtce-mcp"
 
-say "what is left"
+say "what is left on the cluster"
+# These counts include objects that belong to other demos. This script did not change them.
 printf '  connectors: %s\n' "$(confluent connect cluster list --environment "$DEMO_ENVIRONMENT_ID" --cluster "$DEMO_CLUSTER_ID" -o json 2>/dev/null | jq -r 'length')"
-printf '  statements: %s\n' "$(confluent flink statement list "${FLAGS_ENV[@]}" -o json 2>/dev/null | jq -r '[.[]|select(.status=="RUNNING")]|length')"
+printf '  running statements: %s\n' "$(confluent flink statement list "${FLAGS_ENV[@]}" -o json 2>/dev/null | jq -r '[.[]|select(.status=="RUNNING")]|length')"
 printf '  materialized tables: %s\n' "$(confluent flink materialized-table list "${FLAGS_ENV[@]}" -o json 2>/dev/null | jq -r 'length')"
 printf '  lightning tables: %s\n' "$(confluent rtce rtce-topic list --environment "$DEMO_ENVIRONMENT_ID" --cluster "$DEMO_CLUSTER_ID" -o json 2>/dev/null | jq -r 'length')"
 printf '  topics: %s\n' "$(confluent kafka topic list "${FLAGS_KAFKA[@]}" -o json 2>/dev/null | jq -r '[.[]|select(.name|startswith("_")|not)]|length')"
 echo
 echo "  The cluster, environment, service accounts, keys and Flink pool are untouched."
-echo "  The Standard cluster still bills about \$18 a day with nothing in it; only deleting it"
-echo "  stops that. Rebuild with scripts/regenerate.sh."
+echo "  Rebuild with scripts/regenerate.sh."

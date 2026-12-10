@@ -80,15 +80,13 @@ You also need these items.
    scripts/verify.sh
    ```
 
-10. Set `STATEMENT_STAMP` in `src/ui/console.tsx` to the stamp that `scripts/regenerate.sh` printed.
-
-11. Start the local Worker.
+10. Start the local Worker.
 
     ```sh
     npm run build && npx wrangler dev --port 8787 --local
     ```
 
-12. Open `http://127.0.0.1:8787/` and make sure that client 4417 shows a figure.
+11. Open `http://127.0.0.1:8787/` and make sure that client 4417 shows a figure.
 
 ## Deploy
 
@@ -111,19 +109,18 @@ You also need these items.
 These conditions are different for each account or region. A rebuild stops at the condition that fails.
 
 - **The query endpoint returns 200.** `scripts/verify.sh` fails at "Queryability" if the account cannot query Lightning Tables through the API.
-- **Confluent hosts the model.** `flink/30-create-risk-model.sql` names `anthropic.claude-opus-4-8`. `scripts/regenerate.sh` fails at `risk-model` if `SHOW MODELS` does not list that model. The screen then escalates with the threshold check and says so.
+- **Confluent hosts the model.** `sql/platform/30-create-risk-model.sql` names `anthropic.claude-opus-4-8`. `scripts/regenerate.sh` fails at `risk-model` if `SHOW MODELS` does not list that model. The screen then escalates with the threshold check and says so.
 - **The Flink quota is sufficient.** The pool asks for 30 CFU, and a rebuild needs 14.
 
 ## Safety
 
-`scripts/clear.sh` deletes these items on the cluster that `.env` names.
+`scripts/clear.sh` deletes only the items that the demo owns, on the cluster that `.env` names.
 
-- All connectors.
-- All Flink statements with a name that starts with `cm-`.
-- All Lightning Tables.
-- All materialized tables.
-- All topics that do not start with an underscore.
+- The connectors that `connectors/` names.
+- The Flink statements in `sql/statements.tsv`.
+- The Lightning Tables, materialized tables and topics in `sql/objects.tsv`.
+- The risk agent, its model and the MCP connection.
 
-Run `scripts/clear.sh` only if the demo is the only user of the cluster.
+It does not change an object of a different demo on the same cluster. It deletes all the data of this demo.
 
 Each script names the environment on each command. Keep that property when you change a script.

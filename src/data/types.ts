@@ -95,7 +95,12 @@ export interface ConsoleInfo {
   clusterId: string;
   cloud: string;
   region: string;
+  /** The name of a Flink statement, with {label} for its label in sql/statements.tsv. */
+  statementName?: string;
 }
+
+/** scripts/lib.sh names the statements with this pattern unless DEMO_STATEMENT_NAME says otherwise. */
+export const DEFAULT_STATEMENT_NAME = 'fsm-{label}';
 
 export interface DeskSnapshot {
   /** Wall clock of the simulated trading day, in ms since midnight. */

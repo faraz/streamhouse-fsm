@@ -1,4 +1,5 @@
 import type { DeskSnapshot } from '../data/types';
+import { ESCALATE_PCT } from '../story';
 
 /** Milliseconds, said the way a person on a desk would say them. */
 export function age(ms: number): string {
@@ -44,7 +45,7 @@ export const PALETTE = {
 } as const;
 
 /** Where a client is near its limit, and where the risk agent escalates. */
-export const ESCALATE_PCT = 85;
+export { ESCALATE_PCT };
 
 export const usd = (n: number) => `$${money(n)}`;
 export const usdM = (n: number) => `$${(n / 1e6).toFixed(1)}m`;

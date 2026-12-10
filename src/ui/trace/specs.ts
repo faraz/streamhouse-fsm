@@ -1,13 +1,13 @@
-import mqIntraday from '../../../flink/10-normalize-mq-intraday.sql?raw';
-import venue from '../../../flink/12-normalize-venue.sql?raw';
-import deskSheet from '../../../flink/13-normalize-desk-sheet.sql?raw';
-import custodial from '../../../flink/14-normalize-custodial.sql?raw';
-import clearing from '../../../flink/15-normalize-clearing.sql?raw';
-import bookOfRecord from '../../../flink/16-normalize-book-of-record.sql?raw';
-import events from '../../../flink/17-normalize-events.sql?raw';
-import guardEvents from '../../../flink/18-guard-events.sql?raw';
-import trades from '../../../flink/19-normalize-trades.sql?raw';
-import exposure from '../../../flink/20-materialize-client-exposure.sql?raw';
+import mqIntraday from '../../../sql/labs/10-normalize-mq-intraday.sql?raw';
+import venue from '../../../sql/labs/12-normalize-venue.sql?raw';
+import deskSheet from '../../../sql/prebuilt/13-normalize-desk-sheet.sql?raw';
+import custodial from '../../../sql/prebuilt/14-normalize-custodial.sql?raw';
+import clearing from '../../../sql/prebuilt/15-normalize-clearing.sql?raw';
+import bookOfRecord from '../../../sql/prebuilt/16-normalize-book-of-record.sql?raw';
+import events from '../../../sql/prebuilt/17-normalize-events.sql?raw';
+import guardEvents from '../../../sql/labs/18-guard-events.sql?raw';
+import trades from '../../../sql/prebuilt/19-normalize-trades.sql?raw';
+import exposure from '../../../sql/labs/20-materialize-client-exposure.sql?raw';
 
 /**
  * What each Flink statement does to a record, wired to its own SQL. The SQL shown on screen
@@ -333,3 +333,7 @@ export function sqlLines(st: Statement): SqlLine[] {
 export function lineOf(lines: SqlLine[], match: string): number {
   return lines.findIndex((l) => l.text.includes(match));
 }
+
+/** The label of each Flink statement that the screen links to. Each is a row in sql/statements.tsv. */
+export const SPECS_STATEMENT_LABELS: string[] = [...Object.values(BY_SOURCE), EVENTS, GUARD, MATERIALIZE]
+  .flatMap((s) => ('statement' in s.run ? [s.run.statement] : []));

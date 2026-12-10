@@ -33,8 +33,10 @@ Rebuild only a stack that does not work.
 1. Run `scripts/clear.sh`.
 2. Run `scripts/regenerate.sh`.
 3. Run `scripts/verify.sh`.
-4. Set `STATEMENT_STAMP` in `src/ui/console.tsx` to the stamp that the rebuild printed.
-5. Run `scripts/deploy.sh`.
+
+A rebuild does not change the statement names, so the screen needs no change and no deploy.
+
+`scripts/regenerate.sh` keeps a statement that runs or is complete. Run `scripts/clear.sh` first, or the rebuild keeps the old seeds.
 
 `scripts/regenerate.sh` does not finish until the book is correct. It waits for these conditions.
 
@@ -68,7 +70,7 @@ A pause of the Flink statements may also reduce the cost. This is not tested wit
 - **The escalation panel shows "threshold check" as the author.** The risk agent wrote no note in 150 seconds, or the Worker cannot read `client_escalations`.
 - **A Lightning Table reports `ACTIVE` and rejects a query.** One table rejected queries for 20 seconds after it reported `ACTIVE`. `scripts/verify.sh` therefore tests a real query.
 - **A statement stays `PENDING`.** The compute pool has no free CFU.
-- **The console links for Flink statements open no page.** `STATEMENT_STAMP` does not agree with the last rebuild.
+- **The console links for Flink statements open no page.** The stack has statement names with a time stamp, from an earlier version of the scripts. Set `DEMO_STATEMENT_NAME` in `.env` to the old pattern, for example `cm-{label}-232724`, and run `scripts/deploy.sh`. Remove the line after the next rebuild.
 
 ## Look at the screen
 

@@ -4,9 +4,10 @@ A live Confluent Cloud demo for capital markets. Flink normalizes synthetic posi
 
 ## Read first
 
-1. `README.md` for the repository map.
+1. `README.md` for the demo from start to finish and the repository map.
 2. `docs/architecture.md` for the data path.
-3. `GLOSSARY.md` for the terms. Use these terms in code, comments and screen text.
+3. `sql/README.md` for the Flink statements and their three groups.
+4. `GLOSSARY.md` for the terms. Use these terms in code, comments and screen text.
 
 ## Commands
 
@@ -27,7 +28,7 @@ A live Confluent Cloud demo for capital markets. Flink normalizes synthetic posi
 - Read `docs/flink-dialect-traps.md` before you write Flink SQL or use the `confluent` CLI.
 - Change only the environment that `DEMO_ENVIRONMENT_ID` names.
 - Name the environment on each `confluent` command. Name the cluster where the command accepts one.
-- Do not run `scripts/clear.sh` or `scripts/regenerate.sh` unless a person tells you to. `scripts/clear.sh` deletes all topics on the cluster.
+- Do not run `scripts/clear.sh` or `scripts/regenerate.sh` unless a person tells you to. `scripts/clear.sh` deletes each topic and table that the demo owns.
 - To start a run again, use Reset on the screen. Rebuild only a stack that does not work.
 - Do not commit `.env`, `.dev.vars` or a key.
 
@@ -39,9 +40,11 @@ A live Confluent Cloud demo for capital markets. Flink normalizes synthetic posi
 
 ## Rules for changes
 
-- If you add a kind of presenter event, add it to the exclusion list in `flink/20-materialize-client-exposure.sql`.
+- If you add a kind of presenter event, add it to the exclusion list in `sql/labs/20-materialize-client-exposure.sql`.
+- If you add a Flink statement, add its row to `sql/statements.tsv`. If you add a topic or a table, add its row to `sql/objects.tsv`.
+- Do not write a story client, a limit, the fill or the escalation line as a number in code. Read it from `src/story.ts`. The source is `story/brokerage.json`.
+- The SQL repeats the story's numbers as text. If you change one, change the other. `npm run check` finds a difference.
 - If you change `ExposureSource`, change the simulator and the live source together. The contract tests must pass for both.
-- After a rebuild, set `STATEMENT_STAMP` in `src/ui/console.tsx` to the stamp that the script prints.
 - After a change to the screen, look at the result in a browser. Tests do not find layout faults.
 - Do not edit the logic of the components in `src/reactbits/`.
 - If you change a tour step, change `docs/presenter-guide.md` to agree.

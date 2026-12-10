@@ -13,6 +13,7 @@ cd "$(dirname "$0")/.."
 
 PATH="/opt/homebrew/bin:$PATH"
 set -a; . ./.env; set +a
+. scripts/lib.sh
 
 QUICK=0
 [ "${1:-}" = "--quick" ] && QUICK=1
@@ -30,17 +31,17 @@ query() {
 }
 rows() { query "$1" | jq -r '.result.data[]? | @tsv'; }
 
-VERIFY_CLIENT="90000"
+VERIFY_CLIENT=$(story '.verificationClient.id')
 FILL_LOTS=1000
 FILL_PX=5414.0
 
 section "Flink statements"
 STMTS=$(confluent flink statement list --cloud aws --region us-east-1 \
   --environment "$DEMO_ENVIRONMENT_ID" -o json 2>/dev/null)
-# Names carry a timestamp per rebuild, so each role is checked by its prefix.
-for role in n-mq n-ven n-dsk n-cus n-clr n-bor n-evt n-trd g-mq g-evt esc; do
-  st=$(printf '%s' "$STMTS" | jq -r --arg r "cm-$role-" \
-       '[.[] | select(.name | startswith($r))] | sort_by(.name) | last | .status // empty')
+# Each continuous statement in sql/statements.tsv, by its fixed name.
+for role in $(statement_labels "" continuous); do
+  st=$(printf '%s' "$STMTS" | jq -r --arg n "$(statement_name "$role")" \
+       '[.[] | select(.name == $n)] | last | .status // empty')
   if [ "$st" = "RUNNING" ]; then pass "$role is RUNNING"; else fail "$role is ${st:-missing}"; fi
 done
 
@@ -50,7 +51,7 @@ section "The materialized table"
 # number is checked by doing it: the freshest as_of below, and the convergence test.
 MTS=$(confluent flink materialized-table list --cloud aws --region us-east-1 \
   --environment "$DEMO_ENVIRONMENT_ID" -o json 2>/dev/null)
-for t in client_exposure exposure_crossings; do
+for t in $(objects materialized-table); do
   MT=$(printf '%s' "$MTS" | jq -r --arg t "$t" '.[] | select(.name==$t) | if .stopped == false then "running" else "stopped" end')
   if [ "$MT" = "running" ]; then pass "$t exists as a materialized table and is not stopped"
   else fail "$t is ${MT:-not a materialized table}"; fi
@@ -59,7 +60,7 @@ done
 section "Lightning Tables"
 LT=$(confluent rtce rtce-topic list --environment "$DEMO_ENVIRONMENT_ID" \
   --cluster "$DEMO_CLUSTER_ID" -o json 2>/dev/null)
-for t in client_exposure positions positions_dlq client_escalations; do
+for t in $(objects lightning-table); do
   ph=$(printf '%s' "$LT" | jq -r --arg t "$t" '.[] | select(.topic_name==$t) | .phase')
   if [ "$ph" = "ACTIVE" ]; then pass "$t is ACTIVE"; else fail "$t is ${ph:-missing}"; fi
 done
@@ -67,7 +68,7 @@ done
 section "Queryability"
 # ACTIVE does not mean queryable: a table reported ACTIVE and still refused queries for
 # another 20 seconds. So the check is a successful query, never a phase.
-for t in client_exposure positions positions_dlq client_escalations; do
+for t in $(objects lightning-table); do
   if query "SELECT * FROM $t LIMIT 1" | jq -e '.result' >/dev/null 2>&1; then
     pass "$t answers a query"
   else
@@ -80,7 +81,7 @@ BOOK=$(rows "SELECT client_id, limit_util_pct FROM client_exposure ORDER BY limi
 N=$(printf '%s' "$BOOK" | grep -c . || true)
 if [ "$N" -ge 10 ]; then pass "book returns $N rows"; else fail "book returned $N rows"; fi
 TOP8=$(printf '%s' "$BOOK" | head -8 | cut -f1 | sort | tr '\n' ' ')
-EXPECT=$(printf '%s\n' 2286 3318 4417 5560 6154 7405 8803 9021 | tr '\n' ' ')
+EXPECT=$(story '.clients[].id' | sort | tr '\n' ' ')
 if [ "$TOP8" = "$EXPECT" ]; then
   pass "the deck's eight clients head the book"
 else
@@ -192,11 +193,11 @@ else
   done
   [ "$OK" = "1" ] || fail "did not converge to $EXPECTED within 300s"
 
-  # Taken back, because the stack now stays up: left in, every run added $5.4m to 90000, and
+  # Taken back, because the stack now stays up: left in, every run added $5.4m to the client, and
   # after about six it would be over 85% and escalating. Not waited for; it lands at the next
   # commit like any record.
   if produce_verify "-$FILL_LOTS"; then printf '  took the %s lots back\n' "$FILL_LOTS"
-  else fail "could not take the verification fill back: 90000 is $FILL_LOTS lots high"; fi
+  else fail "could not take the verification fill back: $VERIFY_CLIENT is $FILL_LOTS lots high"; fi
 fi
 
 section "Result"

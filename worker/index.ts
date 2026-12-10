@@ -13,6 +13,8 @@ import { ask } from './agent';
 import { fatFingerEvent, fillEvent, flinkTimestamp, produceEvent, type ProduceConfig } from './produce';
 import { resetEvents } from './reset';
 import { FILL_LOTS } from '../src/data/fill';
+import { FOLLOWED } from '../src/story';
+import { DEFAULT_STATEMENT_NAME } from '../src/data/types';
 import { escalations as panel, type AgentNote } from './escalations';
 
 export interface Env {
@@ -28,6 +30,8 @@ export interface Env {
   CONFLUENT_KAFKA_KEY?: string;
   CONFLUENT_KAFKA_SECRET?: string;
   RAW_EVENTS_SCHEMA_ID?: string;
+  /** The name of a Flink statement, with {label} for its label. scripts/lib.sh has the same default. */
+  DEMO_STATEMENT_NAME?: string;
   ASSETS: { fetch(req: Request): Promise<Response> };
 }
 
@@ -57,13 +61,20 @@ function cfg(env: Env): QueryConfig {
 /**
  * What a console address needs: the environment, the cluster, and where they run. The cloud
  * and region are read from the SQL endpoint, sql.<region>.<cloud>.confluent.cloud, so there is
- * nothing new to configure. These are identifiers, not credentials: the console still asks
+ * nothing new to configure. The statement name pattern comes with them, so a console link
+ * names the statement that the rebuild made. These are identifiers, not credentials: the console still asks
  * whoever follows a link to log in.
  */
 function consoleInfo(env: Env) {
   const host = /\/\/sql\.([^.]+)\.([^.]+)\.confluent\.cloud/.exec(env.CONFLUENT_SQL_ENDPOINT ?? '');
   if (!host || !env.DEMO_ENVIRONMENT_ID || !env.DEMO_CLUSTER_ID) return undefined;
-  return { environmentId: env.DEMO_ENVIRONMENT_ID, clusterId: env.DEMO_CLUSTER_ID, region: host[1], cloud: host[2] };
+  return {
+    environmentId: env.DEMO_ENVIRONMENT_ID,
+    clusterId: env.DEMO_CLUSTER_ID,
+    region: host[1],
+    cloud: host[2],
+    statementName: env.DEMO_STATEMENT_NAME || DEFAULT_STATEMENT_NAME,
+  };
 }
 
 /** Timestamps come back as 'YYYY-MM-DD HH:MM:SS[.sss]', which Date cannot parse as-is. */
@@ -326,7 +337,7 @@ export default {
 
     try {
       if (url.pathname === '/api/snapshot') {
-        return await snapshot(env, url.searchParams.get('client') ?? '4417');
+        return await snapshot(env, url.searchParams.get('client') ?? FOLLOWED);
       }
       if (url.pathname === '/api/ask' && req.method === 'POST') {
         if (!env.ANTHROPIC_API_KEY || !env.RTCE_MCP_URL) {
@@ -341,7 +352,7 @@ export default {
         if (!cfg) return json({ error: 'producing needs the cluster REST endpoint, a Kafka key and the events schema id' }, 503);
         if (url.pathname === '/api/reset') return await reset(env, cfg);
         const body = (await req.json().catch(() => ({}))) as { clientId?: string; lots?: number };
-        const clientId = body.clientId ?? '4417';
+        const clientId = body.clientId ?? FOLLOWED;
         const event =
           url.pathname === '/api/fill'
             ? fillEvent(clientId, body.lots ?? FILL_LOTS)

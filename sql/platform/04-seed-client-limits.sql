@@ -1,5 +1,5 @@
 -- The eight clients the deck names, with the limits it states. The files in
--- flink/generated/ add the rest of the book.
+-- generated/ add the rest of the book.
 --
 -- INSERT ... VALUES materializes as a bounded source in any Flink dialect, which is
 -- exactly right for a one-shot seed and wrong for anything continuous. Flink also
